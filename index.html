@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Console · Fleet Operations</title>
+<meta name="description" content="A live logistics operations dashboard with canvas charts, fleet tracking and incident monitoring.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div>
+        <p class="brand-kicker">Atlas / Fleet operations</p>
+        <h1>Network console</h1>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-state" id="liveState"><span class="pulse" aria-hidden="true"></span><span id="liveLabel">Live telemetry</span></div>
+      <time id="clock" class="clock">--:--:--</time>
+      <button id="liveBtn" class="btn btn-line" type="button">Pause feed</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Fleet metrics">
+    <article class="stat">
+      <p class="stat-label">Active vehicles</p>
+      <p class="stat-value" id="statActive">18<span>/24</span></p>
+      <p class="stat-foot"><span class="delta up" id="statActiveDelta">+3 en route</span><span class="stat-note">last 30 min</span></p>
+    </article>
+    <article class="stat">
+      <p class="stat-label">On-time rate</p>
+      <p class="stat-value" id="statOnTime">96.4<span>%</span></p>
+      <p class="stat-foot"><span class="delta up" id="statOnTimeDelta">+1.2 pts</span><span class="stat-note">vs yesterday</span></p>
+    </article>
+    <article class="stat">
+      <p class="stat-label">Deliveries today</p>
+      <p class="stat-value" id="statDeliveries">1,284</p>
+      <p class="stat-foot"><span class="delta up" id="statDeliveriesDelta">+42 in 2h</span><span class="stat-note">target 1,500</span></p>
+    </article>
+    <article class="stat">
+      <p class="stat-label">Average speed</p>
+      <p class="stat-value" id="statSpeed">54<span>km/h</span></p>
+      <p class="stat-foot"><span class="delta down" id="statSpeedDelta">-2 km/h</span><span class="stat-note">city average</span></p>
+    </article>
+  </section>
+
+  <section class="charts">
+    <article class="panel panel-main">
+      <div class="panel-head">
+        <div>
+          <h2>Network throughput</h2>
+          <p class="sub">Completed drops per minute across all hubs</p>
+        </div>
+        <div class="range" id="range" role="group" aria-label="Chart range">
+          <button type="button" class="range-btn" data-range="30">30m</button>
+          <button type="button" class="range-btn is-active" data-range="60">60m</button>
+          <button type="button" class="range-btn" data-range="120">2h</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="lineChart" height="300" role="img" aria-label="Line chart of deliveries per minute over the selected window"></canvas>
+        <div id="lineTip" class="chart-tip" hidden></div>
+      </div>
+      <div class="chart-foot">
+        <span><i class="key line-key" aria-hidden="true"></i>Completed</span>
+        <span><i class="key band-key" aria-hidden="true"></i>Target band</span>
+        <span id="chartSummary" class="mono">60 points · avg 14.2/min</span>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Hub load</h2>
+          <p class="sub">Dock utilisation right now</p>
+        </div>
+        <span class="tag mono">live</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="barChart" height="300" role="img" aria-label="Bar chart of dock utilisation at five hubs"></canvas>
+      </div>
+      <div class="hub-foot">
+        <span>5 hubs</span>
+        <span>Average <b id="hubAvg">64%</b></span>
+        <span>Peak <b id="hubPeak">Lagos</b></span>
+      </div>
+    </article>
+  </section>
+
+  <section class="lower">
+    <article class="panel fleet-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Fleet board</h2>
+          <p class="sub">Select a vehicle to inspect its run</p>
+        </div>
+        <label class="search">
+          <span class="visually-hidden">Search fleet</span>
+          <input id="fleetSearch" type="search" placeholder="Search vehicle or route">
+        </label>
+      </div>
+      <div class="chips" id="fleetFilters" role="group" aria-label="Filter fleet">
+        <button type="button" class="chip is-active" data-status="all">All</button>
+        <button type="button" class="chip" data-status="Moving">Moving</button>
+        <button type="button" class="chip" data-status="Loading">Loading</button>
+        <button type="button" class="chip" data-status="Delayed">Delayed</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Vehicle</th>
+              <th scope="col">Driver</th>
+              <th scope="col">Route</th>
+              <th scope="col">Status</th>
+              <th scope="col">Load</th>
+              <th scope="col" class="num">ETA</th>
+            </tr>
+          </thead>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+      <div id="vehicleDetail" class="vehicle-detail" hidden>
+        <div>
+          <p class="detail-kicker">Selected vehicle</p>
+          <h3 id="detailTitle">AT-104 · Lagos → Ibadan</h3>
+          <p id="detailMeta" class="detail-meta"></p>
+        </div>
+        <div class="detail-actions">
+          <button id="pingBtn" class="btn btn-solid" type="button">Ping driver</button>
+          <button id="closeDetail" class="btn btn-line" type="button">Close</button>
+        </div>
+      </div>
+    </article>
+
+    <aside class="panel feed-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Incident feed</h2>
+          <p class="sub">Newest events first</p>
+        </div>
+        <span class="tag mono" id="eventCount">0</span>
+      </div>
+      <ol class="feed" id="feed"></ol>
+    </aside>
+  </section>
+
+  <footer class="foot">
+    <p>Sample network · data updates every three seconds</p>
+    <p class="mono">ATLAS OPS v4.2</p>
+  </footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="script.js"></script>
+</body>
+</html>
