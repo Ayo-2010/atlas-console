@@ -2,6 +2,14 @@
 
 A live logistics operations dashboard for a fictional fleet, built with plain HTML, CSS and JavaScript.
 
+## Screenshots
+
+### Homepage
+![Homepage](./assets/screenshots/homepage.png)
+
+### Mobile view
+![Mobile view](./assets/screenshots/mobile.png)
+
 ## Features
 
 - Four fleet metrics that update on a three second telemetry cycle
